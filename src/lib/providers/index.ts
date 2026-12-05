@@ -2,8 +2,8 @@ import { ApiKeysOverride, GeoLocation, RealCandidate, WeatherSnapshot } from "..
 import { fetchGooglePlacesVenues, fetchTicketmasterEvents } from "./events";
 import { geocodeLocation } from "./nominatim";
 import { fetchOverpassVenues } from "./overpass";
+import { fetchPhotonVenues } from "./photon";
 import { fetchWeather } from "./weather";
-import { fetchWikipediaLandmarks } from "./wikipedia";
 
 export interface GroundedRetrievalResult {
   location: GeoLocation;
@@ -31,6 +31,7 @@ export async function retrieveGroundedData(
       return cached.value;
     }
   }
+
   const location = await geocodeLocation(locationQuery);
   if (!location) {
     throw new Error(
@@ -41,27 +42,27 @@ export async function retrieveGroundedData(
   const tmKey = keys?.ticketmasterApiKey || process.env.TICKETMASTER_API_KEY;
   const gpKey = keys?.googlePlacesApiKey || process.env.GOOGLE_PLACES_API_KEY;
 
-  const [weather, osmInitial, wiki, tmEvents, gpVenues] = await Promise.all([
+  const [weather, osmInitial, photonVenues, tmEvents, gpVenues] = await Promise.all([
     fetchWeather(location.lat, location.lon),
     fetchOverpassVenues(location.lat, location.lon, 2200),
-    fetchWikipediaLandmarks(location.lat, location.lon, 2500),
+    fetchPhotonVenues(location.lat, location.lon, 4500),
     fetchTicketmasterEvents(location.lat, location.lon, tmKey),
     fetchGooglePlacesVenues(location.lat, location.lon, gpKey),
   ]);
 
   let osm = osmInitial;
-  if (osm.length < 8) {
+  if (osm.length < 8 && photonVenues.length < 8) {
     const wider = await fetchOverpassVenues(location.lat, location.lon, 5500);
     if (wider.length > osm.length) {
       osm = wider;
     }
   }
 
-  // Merge and deduplicate (prefer google_places > ticketmaster > openstreetmap > wikipedia for same name)
+  // Merge and deduplicate (prefer google_places > ticketmaster > overpass > photon)
   const merged: RealCandidate[] = [];
   const seen = new Set<string>();
 
-  for (const list of [tmEvents, gpVenues, osm, wiki]) {
+  for (const list of [tmEvents, gpVenues, osm, photonVenues]) {
     for (const item of list) {
       const key = item.name.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (!key || seen.has(key)) continue;

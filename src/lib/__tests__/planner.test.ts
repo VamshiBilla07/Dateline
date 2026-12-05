@@ -109,21 +109,21 @@ const MOCK_CANDIDATES: RealCandidate[] = [
     tags: ["dessert"],
   },
   {
-    id: "wiki:201",
-    source: "wikipedia",
+    id: "osm:way/201",
+    source: "openstreetmap",
     kind: "venue",
     name: "Arnold Circus",
     category: "park",
-    rawCategory: "wikipedia_landmark",
+    rawCategory: "park",
     lat: 51.5256,
     lon: -0.0751,
     distanceMeters: 260,
     indoor: false,
     priceTier: "free",
     links: [
-      { label: "Wikipedia", url: "https://en.wikipedia.org/?curid=201", kind: "wikipedia" },
+      { label: "OpenStreetMap", url: "https://www.openstreetmap.org/way/201", kind: "osm" },
     ],
-    tags: ["park", "landmark"],
+    tags: ["park"],
   },
 ];
 

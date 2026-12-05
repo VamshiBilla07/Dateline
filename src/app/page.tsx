@@ -246,7 +246,7 @@ export default function HomePage() {
               />
             </div>
             <p className="mt-2 text-[11px] text-zinc-400">
-              Works globally out-of-the-box via OpenStreetMap, Wikipedia, OSRM routing, and Open-Meteo.
+              Works globally out-of-the-box via OpenStreetMap, Photon Places, OSRM routing, and Open-Meteo.
             </p>
           </div>
         )}

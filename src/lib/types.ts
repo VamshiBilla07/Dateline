@@ -19,7 +19,6 @@ export type VenueCategory =
 
 export type ProviderSource =
   | "openstreetmap"
-  | "wikipedia"
   | "ticketmaster"
   | "google_places"
   | "foursquare";
@@ -27,7 +26,7 @@ export type ProviderSource =
 export interface VerifiedLink {
   label: string;
   url: string;
-  kind: "official" | "maps" | "osm" | "wikipedia" | "tickets";
+  kind: "official" | "maps" | "osm" | "tickets";
 }
 
 export interface RealCandidate {

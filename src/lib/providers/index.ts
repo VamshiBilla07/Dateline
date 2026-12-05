@@ -1,5 +1,6 @@
 import { ApiKeysOverride, GeoLocation, RealCandidate, WeatherSnapshot } from "../types";
 import { fetchGooglePlacesVenues, fetchTicketmasterEvents } from "./events";
+import { fetchGeminiGroundedEvents } from "./geminiEvents";
 import { geocodeLocation } from "./nominatim";
 import { fetchOverpassVenues } from "./overpass";
 import { fetchPhotonVenues } from "./photon";
@@ -23,7 +24,7 @@ export async function retrieveGroundedData(
 ): Promise<GroundedRetrievalResult> {
   const cacheKey = locationQuery.trim().toLowerCase();
   const hasCustomKeys = Boolean(
-    keys?.ticketmasterApiKey || keys?.googlePlacesApiKey
+    keys?.ticketmasterApiKey || keys?.googlePlacesApiKey || keys?.geminiApiKey
   );
   if (!hasCustomKeys) {
     const cached = retrievalCache.get(cacheKey);
@@ -41,14 +42,17 @@ export async function retrieveGroundedData(
 
   const tmKey = keys?.ticketmasterApiKey || process.env.TICKETMASTER_API_KEY;
   const gpKey = keys?.googlePlacesApiKey || process.env.GOOGLE_PLACES_API_KEY;
+  const geminiKey = keys?.geminiApiKey || process.env.GEMINI_API_KEY;
 
-  const [weather, osmInitial, photonVenues, tmEvents, gpVenues] = await Promise.all([
-    fetchWeather(location.lat, location.lon),
-    fetchOverpassVenues(location.lat, location.lon, 2200),
-    fetchPhotonVenues(location.lat, location.lon, 4500),
-    fetchTicketmasterEvents(location.lat, location.lon, tmKey),
-    fetchGooglePlacesVenues(location.lat, location.lon, gpKey),
-  ]);
+  const [weather, osmInitial, photonVenues, tmEvents, gpVenues, geminiEvents] =
+    await Promise.all([
+      fetchWeather(location.lat, location.lon),
+      fetchOverpassVenues(location.lat, location.lon, 2200),
+      fetchPhotonVenues(location.lat, location.lon, 4500),
+      fetchTicketmasterEvents(location.lat, location.lon, tmKey),
+      fetchGooglePlacesVenues(location.lat, location.lon, gpKey),
+      fetchGeminiGroundedEvents(location, geminiKey),
+    ]);
 
   let osm = osmInitial;
   if (osm.length < 8 && photonVenues.length < 8) {
@@ -58,11 +62,11 @@ export async function retrieveGroundedData(
     }
   }
 
-  // Merge and deduplicate (prefer google_places > ticketmaster > overpass > photon)
+  // Merge and deduplicate (prefer google_places > ticketmaster > gemini_search > overpass > photon)
   const merged: RealCandidate[] = [];
   const seen = new Set<string>();
 
-  for (const list of [tmEvents, gpVenues, osm, photonVenues]) {
+  for (const list of [tmEvents, geminiEvents, gpVenues, osm, photonVenues]) {
     for (const item of list) {
       const key = item.name.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (!key || seen.has(key)) continue;

@@ -21,12 +21,13 @@ export type ProviderSource =
   | "openstreetmap"
   | "ticketmaster"
   | "google_places"
-  | "foursquare";
+  | "foursquare"
+  | "gemini_search";
 
 export interface VerifiedLink {
   label: string;
   url: string;
-  kind: "official" | "maps" | "osm" | "tickets";
+  kind: "official" | "maps" | "osm" | "tickets" | "event";
 }
 
 export interface RealCandidate {

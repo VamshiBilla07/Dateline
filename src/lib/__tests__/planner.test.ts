@@ -7,6 +7,7 @@ import {
   extractLocationFromPrompt,
 } from "../planner/intent";
 import { verifyDatePlanGrounding } from "../planner/verifier";
+import { buildGroundedEventsFromChunks } from "../providers/geminiEvents";
 import { DatePlan, GeoLocation, RealCandidate } from "../types";
 
 const MOCK_LOCATION: GeoLocation = {
@@ -266,5 +267,31 @@ describe("grounding verifier & itinerary builder", () => {
       expect(stop.indoor).toBe(true);
       expect(stop.links.length).toBeGreaterThan(0);
     }
+  });
+
+  it("extracts Gemini Google Search events only when backed by real grounding chunks", () => {
+    const raw = JSON.stringify([
+      {
+        name: "Late Night Jazz",
+        venue: "Ronnie Scott's",
+        category: "music",
+        indoor: true,
+        priceTier: "$$",
+        timeHint: "Tonight 9 PM",
+      },
+    ]);
+
+    // No chunks -> 0 events (never hallucinate)
+    expect(buildGroundedEventsFromChunks(raw, [], MOCK_LOCATION)).toHaveLength(0);
+
+    // Valid chunk -> 1 grounded event with verified URL
+    const events = buildGroundedEventsFromChunks(
+      raw,
+      [{ web: { uri: "https://www.ronniescotts.co.uk/events", title: "Ronnie Scott's" } }],
+      MOCK_LOCATION
+    );
+    expect(events).toHaveLength(1);
+    expect(events[0].source).toBe("gemini_search");
+    expect(events[0].links[0].url).toBe("https://www.ronniescotts.co.uk/events");
   });
 });
